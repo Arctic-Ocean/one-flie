@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.personal.timetable.alarm.AlarmScheduler
 import com.personal.timetable.domain.DayItem
 import com.personal.timetable.domain.GoalItem
+import com.personal.timetable.domain.PlanData
 import com.personal.timetable.domain.Schedule
 import com.personal.timetable.domain.buildDay
 import com.personal.timetable.domain.buildGoals
@@ -67,7 +68,12 @@ class TodoRepository(
 
     suspend fun delete(id: Long) {
         todoDao.alarmsFor(id).forEach { alarms.cancel(it.id) }
-        todoDao.delete(id)
+        db.withTransaction {
+            todoDao.deleteAlarms(id)
+            todoDao.deleteCompletionsOf(id)
+            todoDao.detachChildren(id)
+            todoDao.delete(id)
+        }
         WidgetUpdater.update(context)
     }
 
@@ -88,5 +94,66 @@ class TodoRepository(
     /** 재부팅·시간 변경 후 모든 알림을 다시 예약합니다. */
     suspend fun rescheduleAll() {
         todoDao.all().forEach { scheduleAlarmsFor(it.id) }
+    }
+
+    // ---------- 2차: 모아보기 · 미완료 이월 · 백업 · 초기화 ----------
+
+    fun observePlan(): Flow<PlanData> =
+        combine(todoDao.observeAll(), todoDao.observeAllCompletions(), categoryDao.observeAll()) { t, c, cat ->
+            PlanData(t, c, cat)
+        }
+
+    suspend fun loadPlan(): PlanData = PlanData(todoDao.all(), todoDao.allCompletions(), categoryDao.all())
+
+    /**
+     * 못 끝낸 회차를 다른 날로 옮깁니다.
+     * 한 번만 하는 일정은 날짜를 바꾸고, 반복 일정은 그날 하루짜리 복사본을 만듭니다.
+     */
+    suspend fun moveOccurrence(todoId: Long, to: LocalDate) {
+        val todo = todoDao.get(todoId) ?: return
+        val alarmMinutes = todoDao.alarmsFor(todoId).map { it.minutesBefore }
+        if (todo.repeatType == RepeatType.NONE) {
+            save(todo.copy(date = to), alarmMinutes)
+        } else {
+            save(
+                todo.copy(id = 0, date = to, repeatType = RepeatType.NONE, repeatDays = 0, createdAt = System.currentTimeMillis()),
+                alarmMinutes,
+            )
+        }
+    }
+
+    suspend fun exportBackup(): String = BackupCodec.encode(
+        BackupData(categoryDao.all(), todoDao.all(), todoDao.allCompletions(), todoDao.allAlarms()),
+    )
+
+    /** 지금 데이터를 모두 지우고 백업 파일 내용으로 바꿉니다. */
+    suspend fun importBackup(text: String) {
+        val data = BackupCodec.decode(text)
+        todoDao.allAlarms().forEach { alarms.cancel(it.id) }
+        db.withTransaction {
+            todoDao.deleteAllAlarms()
+            todoDao.deleteAllCompletions()
+            todoDao.deleteAllTodos()
+            if (data.categories.isNotEmpty()) {
+                categoryDao.deleteAll()
+                categoryDao.insertAll(data.categories)
+            }
+            todoDao.insertTodos(data.todos)
+            todoDao.insertCompletions(data.completions)
+            todoDao.insertAlarms(data.alarms)
+        }
+        rescheduleAll()
+        WidgetUpdater.update(context)
+    }
+
+    /** 할 일·목표·완료 기록·알림을 모두 지웁니다 (카테고리는 남김). */
+    suspend fun resetAll() {
+        todoDao.allAlarms().forEach { alarms.cancel(it.id) }
+        db.withTransaction {
+            todoDao.deleteAllAlarms()
+            todoDao.deleteAllCompletions()
+            todoDao.deleteAllTodos()
+        }
+        WidgetUpdater.update(context)
     }
 }

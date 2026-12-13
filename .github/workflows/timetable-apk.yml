@@ -16,9 +16,6 @@ jobs:
     defaults:
       run:
         working-directory: timetable-android
-    env:
-      TIMETABLE_KEYSTORE_PASSWORD: ${{ secrets.TIMETABLE_KEYSTORE_PASSWORD }}
-      TIMETABLE_KEY_ALIAS: ${{ secrets.TIMETABLE_KEY_ALIAS }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,22 +26,28 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: 서명 키 준비
-        env:
-          KEYSTORE_B64: ${{ secrets.TIMETABLE_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/timetable.keystore"
-            echo "TIMETABLE_KEYSTORE_PATH=$RUNNER_TEMP/timetable.keystore" >> "$GITHUB_ENV"
-          else
-            echo "::warning::서명 키 Secret이 없어 임시 키로 서명합니다. 업데이트할 때 기존 앱을 지워야 할 수 있어요."
-          fi
-
       - name: 단위 테스트
-        run: ./gradlew testReleaseUnitTest --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew testReleaseUnitTest 2>&1 | tee ../build.log
 
       - name: APK 빌드
-        run: ./gradlew assembleRelease --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease 2>&1 | tee -a ../build.log
+
+      # 실패하면 컴파일 오류·실패한 테스트를 체크 결과(annotation)로 남깁니다.
+      - name: 오류 요약
+        if: failure()
+        shell: bash
+        run: |
+          [ -f ../build.log ] || exit 0
+          grep -E '^e: |FAILED|What went wrong|Exception' ../build.log | head -40 | while IFS= read -r line; do
+            line="${line//'%'/'%25'}"
+            echo "::error::${line#*/timetable-android/}"
+          done
 
       - name: APK 이름 정리
         run: cp app/build/outputs/apk/release/app-release.apk "timetable-${{ github.run_number }}.apk"

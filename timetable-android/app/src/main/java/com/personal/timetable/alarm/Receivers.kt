@@ -50,9 +50,10 @@ class AlarmReceiver : BroadcastReceiver() {
 /** 재부팅, 앱 업데이트, 시간·시간대 변경 시 알림을 다시 예약합니다. */
 class SystemEventReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val repo = (context.applicationContext as TimetableApp).container.repository
+        val container = (context.applicationContext as TimetableApp).container
         runAsync {
-            repo.rescheduleAll()
+            container.repository.rescheduleAll()
+            DailySummary.schedule(context, container.settings.current())
             WidgetUpdater.update(context)
         }
     }

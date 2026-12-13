@@ -5,10 +5,6 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// 업데이트 설치(데이터 유지)를 하려면 항상 같은 키로 서명해야 합니다.
-// CI에서는 저장소 Secret으로 받은 키 파일을, 로컬에서는 Android Studio 기본 디버그 키를 씁니다.
-val ciKeystore = System.getenv("TIMETABLE_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
-
 android {
     namespace = "com.personal.timetable"
     compileSdk = 35
@@ -18,27 +14,26 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.0.0"
+        versionName = "2.0.0"
     }
 
+    // 업데이트해도 데이터가 유지되도록 항상 같은 키로 서명합니다.
     signingConfigs {
-        if (ciKeystore != null) {
-            create("stable") {
-                storeFile = ciKeystore
-                storePassword = System.getenv("TIMETABLE_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("TIMETABLE_KEY_ALIAS")
-                keyPassword = System.getenv("TIMETABLE_KEYSTORE_PASSWORD")
-            }
+        create("stable") {
+            storeFile = file("signing/timetable.keystore")
+            storePassword = "timetable"
+            keyAlias = "timetable"
+            keyPassword = "timetable"
         }
     }
 
     buildTypes {
         debug {
-            if (ciKeystore != null) signingConfig = signingConfigs.getByName("stable")
+            signingConfig = signingConfigs.getByName("stable")
         }
         release {
             isMinifyEnabled = false
-            signingConfig = if (ciKeystore != null) signingConfigs.getByName("stable") else signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("stable")
         }
     }
 
@@ -83,6 +78,9 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
 
     implementation("androidx.glance:glance-appwidget:1.1.1")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
 
     testImplementation("junit:junit:4.13.2")
+    // 안드로이드 기본 org.json은 단위 테스트에서 동작하지 않아 실제 구현을 씁니다
+    testImplementation("org.json:json:20240303")
 }

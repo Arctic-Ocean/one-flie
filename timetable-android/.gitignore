@@ -7,3 +7,6 @@ local.properties
 captures/
 *.keystore
 *.jks
+
+# 앱 업데이트용 고정 서명 키 (개인 앱이라 저장소에 포함)
+!app/signing/timetable.keystore

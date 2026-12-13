@@ -7,9 +7,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.personal.timetable.data.CategoryEntity
 import com.personal.timetable.data.PlanLevel
 import com.personal.timetable.data.RepeatType
+import com.personal.timetable.data.SettingsRepository
 import com.personal.timetable.data.TodoEntity
 import com.personal.timetable.data.TodoRepository
 import com.personal.timetable.data.TodoType
+import com.personal.timetable.domain.PlanData
 import com.personal.timetable.domain.Schedule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +40,8 @@ data class EditorState(
     val alarms: List<Int> = listOf(10),
     val parentId: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
+    /** 설정의 "위에서 아래로 나누기" */
+    val linkDown: Boolean = true,
     val error: String? = null,
     val finished: Boolean = false,
 ) {
@@ -48,10 +52,17 @@ data class EditorState(
 
 class EditorViewModel(
     private val repo: TodoRepository,
+    private val settings: SettingsRepository,
     private val todoId: Long,
     initialDate: LocalDate,
+    private val goalLevel: PlanLevel?,
+    private val initialParent: Long?,
 ) : ViewModel() {
     private val _state = MutableStateFlow(newState(initialDate))
+    private val _plan = MutableStateFlow<PlanData?>(null)
+
+    /** 상위 목표 후보와 제목을 찾는 데 씁니다. */
+    val plan: StateFlow<PlanData?> = _plan.asStateFlow()
     val state: StateFlow<EditorState> = _state.asStateFlow()
 
     val categories: StateFlow<List<CategoryEntity>> =
@@ -59,9 +70,26 @@ class EditorViewModel(
 
     init {
         viewModelScope.launch {
+            _plan.value = repo.loadPlan()
+            val prefs = settings.current()
             val firstCategory = repo.categories().firstOrNull()?.id
             if (todoId == 0L) {
-                _state.update { it.copy(loaded = true, categoryId = it.categoryId ?: firstCategory) }
+                val parent = initialParent?.let { repo.get(it) }
+                _state.update {
+                    it.copy(
+                        loaded = true,
+                        linkDown = prefs.linkDown,
+                        categoryId = parent?.categoryId ?: it.categoryId ?: firstCategory,
+                        alarms = when {
+                            goalLevel != null -> listOf(1440)
+                            prefs.defaultAlarm >= 0 -> listOf(prefs.defaultAlarm)
+                            else -> emptyList()
+                        },
+                        type = if (goalLevel != null) TodoType.GOAL else it.type,
+                        level = goalLevel ?: it.level,
+                        parentId = initialParent,
+                    )
+                }
                 return@launch
             }
             val todo = repo.get(todoId)
@@ -87,6 +115,7 @@ class EditorViewModel(
                 alarms = alarms,
                 parentId = todo.parentId,
                 createdAt = todo.createdAt,
+                linkDown = prefs.linkDown,
             )
         }
     }
@@ -137,6 +166,10 @@ class EditorViewModel(
             s.repeatDays == 0 -> Schedule.dayBit(s.date.dayOfWeek)
             else -> s.repeatDays
         }
+        val plan = _plan.value
+        val parentOk = s.parentId != null && (
+            plan == null || plan.parentCandidates(s.type, s.level, s.id).any { it.id == s.parentId }
+        )
         val todo = TodoEntity(
             id = s.id,
             title = title,
@@ -149,7 +182,7 @@ class EditorViewModel(
             repeatType = repeatType,
             repeatDays = repeatDays,
             categoryId = s.categoryId,
-            parentId = s.parentId,
+            parentId = if (parentOk) s.parentId else null,
             createdAt = s.createdAt,
         )
         viewModelScope.launch {
@@ -168,8 +201,15 @@ class EditorViewModel(
     }
 
     companion object {
-        fun factory(repo: TodoRepository, todoId: Long, date: LocalDate) = viewModelFactory {
-            initializer { EditorViewModel(repo, todoId, date) }
+        fun factory(
+            repo: TodoRepository,
+            settings: SettingsRepository,
+            todoId: Long,
+            date: LocalDate,
+            goalLevel: PlanLevel?,
+            parentId: Long?,
+        ) = viewModelFactory {
+            initializer { EditorViewModel(repo, settings, todoId, date, goalLevel, parentId) }
         }
     }
 }

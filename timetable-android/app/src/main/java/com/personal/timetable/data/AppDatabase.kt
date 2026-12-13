@@ -83,6 +83,40 @@ interface TodoDao {
 
     @Query("DELETE FROM alarms WHERE todoId = :todoId")
     suspend fun deleteAlarms(todoId: Long)
+
+    // 전체 데이터 (모아보기·통계·백업)
+    @Query("SELECT * FROM todos")
+    fun observeAll(): Flow<List<TodoEntity>>
+
+    @Query("SELECT * FROM completions")
+    fun observeAllCompletions(): Flow<List<CompletionEntity>>
+
+    @Query("SELECT * FROM completions")
+    suspend fun allCompletions(): List<CompletionEntity>
+
+    @Query("SELECT * FROM alarms")
+    suspend fun allAlarms(): List<AlarmEntity>
+
+    @Insert
+    suspend fun insertTodos(todos: List<TodoEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCompletions(completions: List<CompletionEntity>)
+
+    @Query("DELETE FROM todos")
+    suspend fun deleteAllTodos()
+
+    @Query("DELETE FROM completions")
+    suspend fun deleteAllCompletions()
+
+    @Query("DELETE FROM alarms")
+    suspend fun deleteAllAlarms()
+
+    @Query("DELETE FROM completions WHERE todoId = :todoId")
+    suspend fun deleteCompletionsOf(todoId: Long)
+
+    @Query("UPDATE todos SET parentId = NULL WHERE parentId = :parentId")
+    suspend fun detachChildren(parentId: Long)
 }
 
 @Dao
@@ -92,6 +126,12 @@ interface CategoryDao {
 
     @Query("SELECT * FROM categories ORDER BY sortOrder")
     suspend fun all(): List<CategoryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(categories: List<CategoryEntity>)
+
+    @Query("DELETE FROM categories")
+    suspend fun deleteAll()
 }
 
 /** 색약 검증을 통과한 기본 카테고리 색 */

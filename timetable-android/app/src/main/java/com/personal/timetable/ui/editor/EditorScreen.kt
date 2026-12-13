@@ -85,17 +85,35 @@ private val WEEK_ORDER = listOf(
     DayOfWeek.THURSDAY to "목", DayOfWeek.FRIDAY to "금", DayOfWeek.SATURDAY to "토",
 )
 
-private enum class Picker { NONE, DATE, START, END, CUSTOM_ALARM, DELETE }
+private enum class Picker { NONE, DATE, START, END, CUSTOM_ALARM, DELETE, PARENT }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EditorScreen(todoId: Long, initialDate: LocalDate, onDone: () -> Unit) {
+fun EditorScreen(
+    todoId: Long,
+    initialDate: LocalDate,
+    onDone: () -> Unit,
+    goalLevel: PlanLevel? = null,
+    parentId: Long? = null,
+) {
     val c = AppTheme.colors
     val app = LocalContext.current.applicationContext as TimetableApp
     val vm: EditorViewModel = viewModel(
-        factory = remember { EditorViewModel.factory(app.container.repository, todoId, initialDate) },
+        factory = remember {
+            EditorViewModel.factory(app.container.repository, app.container.settings, todoId, initialDate, goalLevel, parentId)
+        },
     )
     val s by vm.state.collectAsStateWithLifecycle()
+    val plan by vm.plan.collectAsStateWithLifecycle()
+    val parentOptions = remember(plan, s.type, s.level, s.id, s.parentId) {
+        val cutoff = LocalDate.now().minusMonths(1)
+        plan?.parentCandidates(s.type, s.level, s.id)
+            ?.filter { it.date >= cutoff || it.id == s.parentId }
+            .orEmpty()
+    }
+    val parentTitle = s.parentId?.let { id -> plan?.byId?.get(id) }
+        ?.takeIf { p -> parentOptions.any { it.id == p.id } }
+        ?.let { "${it.level.label} · ${it.title}" }
     val categories by vm.categories.collectAsStateWithLifecycle()
     var picker by rememberSaveable { mutableStateOf(Picker.NONE) }
     var alarmMenu by remember { mutableStateOf(false) }
@@ -112,7 +130,7 @@ fun EditorScreen(todoId: Long, initialDate: LocalDate, onDone: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onDone) { Text("취소", color = c.text2, fontSize = 15.sp) }
             Text(
-                if (s.isNew) "새 할 일" else "할 일 수정",
+                if (s.type == TodoType.GOAL) (if (s.isNew) "새 목표" else "목표 수정") else (if (s.isNew) "새 할 일" else "할 일 수정"),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = c.text,
@@ -301,6 +319,14 @@ fun EditorScreen(todoId: Long, initialDate: LocalDate, onDone: () -> Unit) {
                 HorizontalDivider(color = c.border)
             }
 
+            // 상위 목표 (위에서 아래로 나누기가 켜져 있을 때)
+            if (s.linkDown && (parentOptions.isNotEmpty() || parentTitle != null)) {
+                PropRow("상위 목표") {
+                    ValueButton(parentTitle ?: "없음") { picker = Picker.PARENT }
+                }
+                HorizontalDivider(color = c.border)
+            }
+
             // 카테고리
             Column {
                 Row(
@@ -416,7 +442,50 @@ fun EditorScreen(todoId: Long, initialDate: LocalDate, onDone: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { picker = Picker.NONE }) { Text("취소") } },
         )
+        Picker.PARENT -> AlertDialog(
+            onDismissRequest = { picker = Picker.NONE },
+            title = { Text("상위 목표") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    ParentOption("없음", null, s.parentId == null) {
+                        vm.edit { it.copy(parentId = null) }
+                        picker = Picker.NONE
+                    }
+                    parentOptions.forEach { goal ->
+                        ParentOption(
+                            goal.title,
+                            "${goal.level.label} · ${Format.dateShort(goal.date)}까지",
+                            s.parentId == goal.id,
+                        ) {
+                            vm.edit { it.copy(parentId = goal.id) }
+                            picker = Picker.NONE
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { picker = Picker.NONE }) { Text("닫기") } },
+        )
         Picker.NONE -> Unit
+    }
+}
+
+@Composable
+private fun ParentOption(title: String, caption: String?, selected: Boolean, onClick: () -> Unit) {
+    val c = AppTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .background(if (selected) c.surface2 else Color.Transparent)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.text, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+            caption?.let { Text(it, color = c.text2, fontSize = 12.sp) }
+        }
+        if (selected) Text("✓", color = c.accent, fontSize = 15.sp)
     }
 }
 

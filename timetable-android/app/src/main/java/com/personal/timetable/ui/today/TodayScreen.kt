@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,6 +78,7 @@ private fun rememberNowMinute(): Int {
 fun TodayScreen(
     onAdd: (LocalDate) -> Unit,
     onOpen: (Long) -> Unit,
+    onSettings: () -> Unit,
     vm: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
 ) {
     val c = AppTheme.colors
@@ -93,6 +95,7 @@ fun TodayScreen(
                 onPrev = { vm.shiftDay(-1) },
                 onNext = { vm.shiftDay(1) },
                 onToday = vm::goToday,
+                onSettings = onSettings,
             )
             Row(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp),
@@ -183,7 +186,14 @@ fun TodayScreen(
 }
 
 @Composable
-private fun Header(date: LocalDate, today: LocalDate, onPrev: () -> Unit, onNext: () -> Unit, onToday: () -> Unit) {
+private fun Header(
+    date: LocalDate,
+    today: LocalDate,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onToday: () -> Unit,
+    onSettings: () -> Unit,
+) {
     val c = AppTheme.colors
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 16.dp),
@@ -209,6 +219,9 @@ private fun Header(date: LocalDate, today: LocalDate, onPrev: () -> Unit, onNext
         }
         IconButton(onClick = onNext) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "다음 날", tint = c.text2)
+        }
+        IconButton(onClick = onSettings) {
+            Icon(Icons.Outlined.Settings, contentDescription = "설정", tint = c.text2)
         }
     }
 }
