@@ -116,9 +116,9 @@ private fun WidgetContent(s: WidgetSnapshot) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("오늘 할 일", style = TextStyle(color = WColors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
             Spacer(GlanceModifier.width(8.dp))
-            Text(s.dateLabel, style = TextStyle(color = WColors.text2, fontSize = 12.sp))
+            Text(s.dateLabel, maxLines = 1, style = TextStyle(color = WColors.text2, fontSize = 12.sp))
             Spacer(GlanceModifier.defaultWeight())
-            Text("${s.done} / ${s.total}", style = TextStyle(color = WColors.text2, fontSize = 12.sp))
+            Text("${s.done} / ${s.total}", maxLines = 1, style = TextStyle(color = WColors.text2, fontSize = 12.sp))
         }
         Spacer(GlanceModifier.height(10.dp))
 
@@ -129,16 +129,17 @@ private fun WidgetContent(s: WidgetSnapshot) {
                 modifier = GlanceModifier.fillMaxWidth().cornerRadius(12.dp).background(WColors.card).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = GlanceModifier.width(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(modifier = GlanceModifier.width(52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         s.highlightLabel ?: "",
+                        maxLines = 1,
                         style = TextStyle(
                             color = if (isNow) WColors.now else WColors.text2,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         ),
                     )
-                    Text(highlight.time, style = TextStyle(color = WColors.text2, fontSize = 12.sp))
+                    Text(highlight.time, maxLines = 1, style = TextStyle(color = WColors.text2, fontSize = 12.sp))
                 }
                 Spacer(GlanceModifier.width(8.dp))
                 Box(GlanceModifier.width(3.dp).height(30.dp).cornerRadius(2.dp).background(Color(highlight.color))) {}
@@ -149,7 +150,7 @@ private fun WidgetContent(s: WidgetSnapshot) {
                         maxLines = 1,
                         style = TextStyle(color = WColors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold),
                     )
-                    Text(s.highlightSub, style = TextStyle(color = WColors.text2, fontSize = 12.sp))
+                    Text(s.highlightSub, maxLines = 1, style = TextStyle(color = WColors.text2, fontSize = 12.sp))
                 }
             }
             Spacer(GlanceModifier.height(6.dp))
@@ -166,12 +167,13 @@ private fun WidgetContent(s: WidgetSnapshot) {
             LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                 items(s.rows, itemId = { it.key }) { row ->
                     Row(
-                        modifier = GlanceModifier.fillMaxWidth().height(34.dp).padding(horizontal = 4.dp),
+                        modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             row.time,
-                            modifier = GlanceModifier.width(44.dp),
+                            maxLines = 1,
+                            modifier = GlanceModifier.width(52.dp),
                             style = TextStyle(color = WColors.text2, fontSize = 12.sp),
                         )
                         Box(GlanceModifier.size(7.dp).cornerRadius(4.dp).background(Color(row.color))) {}

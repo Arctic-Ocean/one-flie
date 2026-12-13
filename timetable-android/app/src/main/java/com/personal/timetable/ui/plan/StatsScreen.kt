@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -91,7 +92,7 @@ fun StatsScreen(vm: PlanViewModel, onSettings: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("어제 달성률 · ${Format.dateShort(yesterday)}", fontSize = 12.sp, color = c.text2)
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(y.rate?.toString() ?: "–", fontSize = 44.sp, fontWeight = FontWeight.Bold, color = c.text)
+                    Text(y.rate?.toString() ?: "–", fontSize = 44.sp, fontWeight = FontWeight.Bold, color = c.text, maxLines = 1, softWrap = false)
                     if (y.rate != null) Text("%", fontSize = 20.sp, color = c.text2, modifier = Modifier.padding(bottom = 8.dp, start = 2.dp))
                 }
                 Text(yesterdayLine(y, yy), fontSize = 13.sp, color = c.text2)
@@ -172,11 +173,11 @@ fun StatsScreen(vm: PlanViewModel, onSettings: () -> Unit) {
             }
             Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 byCat.forEach { (cat, min) ->
-                    Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(Color(cat.color)))
                         Spacer(Modifier.width(8.dp))
                         Text(cat.name, fontSize = 13.sp, color = c.text2, modifier = Modifier.weight(1f))
-                        Text(Format.duration(min), fontSize = 13.sp, color = c.text)
+                        Text(Format.duration(min), fontSize = 13.sp, color = c.text, maxLines = 1, softWrap = false)
                     }
                 }
             }

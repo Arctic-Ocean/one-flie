@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -70,7 +71,7 @@ fun SectionTitle(title: String, hint: String? = null, action: String? = null, on
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.text)
         if (hint != null) {
             Spacer(Modifier.width(8.dp))
-            Text(hint, fontSize = 11.sp, color = c.text3)
+            Text(hint, fontSize = 11.sp, color = c.text3, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
         Spacer(Modifier.weight(1f))
         if (action != null && onAction != null) {
@@ -133,6 +134,9 @@ fun GoalCard(
                 if (showProgress && g.childCount > 0 && !g.done) "${g.percent}%" else if (g.done) "완료" else "",
                 fontSize = 12.sp,
                 color = c.text2,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(start = 6.dp),
             )
         }
         Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -142,7 +146,7 @@ fun GoalCard(
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            Text(subtitle, fontSize = 11.sp, color = c.text3)
+            Text(subtitle, fontSize = 11.sp, color = c.text3, maxLines = 1, softWrap = false)
         }
         extra()
     }
@@ -166,7 +170,9 @@ fun DayItemRow(item: DayItem, onToggle: () -> Unit, onOpen: () -> Unit) {
             if (item.timed) Format.minute(item.startMin) else "—",
             fontSize = 12.sp,
             color = c.text2,
-            modifier = Modifier.width(40.dp),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.widthIn(min = 40.dp),
         )
         Box(Modifier.size(7.dp).clip(CircleShape).background(Color(item.color)))
         Text(

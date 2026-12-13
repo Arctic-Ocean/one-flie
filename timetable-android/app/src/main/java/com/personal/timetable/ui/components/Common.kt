@@ -65,6 +65,8 @@ fun Segmented(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = if (on) c.text else c.text2,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }
@@ -93,7 +95,7 @@ fun Pill(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (dot != null) Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
-        Text(text, fontSize = 13.sp, color = if (selected) c.text else c.text2)
+        Text(text, fontSize = 13.sp, color = if (selected) c.text else c.text2, maxLines = 1, softWrap = false)
     }
 }
 
@@ -147,10 +149,10 @@ fun ValueButton(text: String, onClick: () -> Unit) {
             .clip(RoundedCornerShape(8.dp))
             .background(c.surface2)
             .clickable(onClick = onClick)
-            .height(36.dp)
-            .padding(horizontal = 12.dp),
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontSize = 14.sp, color = c.text)
+        Text(text, fontSize = 14.sp, color = c.text, maxLines = 1, softWrap = false)
     }
 }

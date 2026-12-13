@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -104,9 +105,9 @@ fun Timeline(
         for (h in 0..24) {
             Row(
                 Modifier
-                    .offset(y = HOUR_HEIGHT * h + TIMELINE_TOP_PAD - 8.dp)
+                    .offset(y = HOUR_HEIGHT * h + TIMELINE_TOP_PAD - 12.dp)
                     .fillMaxWidth()
-                    .height(16.dp),
+                    .height(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -114,6 +115,8 @@ fun Timeline(
                     fontSize = 11.sp,
                     color = c.text3,
                     textAlign = TextAlign.End,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier.width(LABEL_WIDTH - 10.dp),
                 )
                 Spacer(Modifier.width(10.dp))
@@ -127,6 +130,7 @@ fun Timeline(
             TimelineBlock(
                 item = item,
                 tall = height >= 46.dp,
+                narrow = laneWidth < 140.dp,
                 onToggle = { onToggle(item) },
                 onOpen = { onOpen(item) },
                 modifier = Modifier
@@ -157,6 +161,7 @@ fun Timeline(
 private fun TimelineBlock(
     item: DayItem,
     tall: Boolean,
+    narrow: Boolean,
     onToggle: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier,
@@ -184,7 +189,15 @@ private fun TimelineBlock(
                 overflow = TextOverflow.Ellipsis,
             )
             if (tall) {
-                Text(Format.range(item), fontSize = 11.sp, color = c.text2, maxLines = 1)
+                // 겹친 일정으로 칸이 좁으면 시작 시각만
+                Text(
+                    if (narrow) "${Format.minute(item.startMin)}~" else Format.range(item),
+                    fontSize = 11.sp,
+                    color = c.text2,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         Box(
@@ -218,7 +231,7 @@ fun RingView(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(290.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.widthIn(max = 290.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val stroke = 22.dp.toPx()
                 val r = size.minDimension / 2 - stroke / 2 - 8.dp.toPx()
@@ -267,6 +280,8 @@ fun RingView(
                     fontSize = 30.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = c.text,
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 val sub = current?.title ?: next?.let { "다음 · ${it.title}" } ?: ""
                 if (sub.isNotEmpty()) {
@@ -307,7 +322,15 @@ private fun NowCard(label: String, labelColor: Color, item: DayItem, trailing: S
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = labelColor, modifier = Modifier.width(38.dp))
+        Text(
+            label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = labelColor,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.widthIn(min = 38.dp),
+        )
         Box(Modifier.size(8.dp).clip(CircleShape).background(Color(item.color)))
         Text(
             item.title,
@@ -318,6 +341,6 @@ private fun NowCard(label: String, labelColor: Color, item: DayItem, trailing: S
             textDecoration = if (item.done) TextDecoration.LineThrough else null,
             modifier = Modifier.weight(1f),
         )
-        Text(trailing, fontSize = 12.sp, color = c.text2)
+        Text(trailing, fontSize = 12.sp, color = c.text2, maxLines = 1, softWrap = false)
     }
 }

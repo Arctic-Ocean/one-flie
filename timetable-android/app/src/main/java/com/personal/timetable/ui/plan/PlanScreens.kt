@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -138,6 +139,8 @@ fun WeekScreen(vm: PlanViewModel, onOpen: (Long) -> Unit, onAddGoal: AddGoal) {
                             },
                             fontSize = 10.sp,
                             color = c.text3,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }
@@ -218,7 +221,7 @@ fun MonthScreen(vm: PlanViewModel, onOpen: (Long) -> Unit, onAddGoal: AddGoal) {
                 Row(Modifier.fillMaxWidth()) {
                     (0 until 7).forEach { i ->
                         val day = week.getOrNull(i)
-                        Box(Modifier.weight(1f).height(50.dp).padding(1.dp)) {
+                        Box(Modifier.weight(1f).heightIn(min = 50.dp).padding(1.dp), propagateMinConstraints = true) {
                             if (day != null) {
                                 val d = ym.atDay(day)
                                 val count = if (s.settings.linkUp && !d.isAfter(today)) plan.countOn(d) else DayCount(0, 0)
@@ -287,22 +290,26 @@ private fun MonthCell(day: Int, isToday: Boolean, selected: Boolean, heat: Color
     val c = AppTheme.colors
     Column(
         Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .clip(RoundedCornerShape(9.dp))
             .background(if (selected) c.surface2 else Color.Transparent)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
             Modifier
-                .size(26.dp)
+                .defaultMinSize(minWidth = 26.dp, minHeight = 26.dp)
                 .clip(CircleShape)
-                .background(if (isToday) c.accent else Color.Transparent),
+                .background(if (isToday) c.accent else Color.Transparent)
+                .padding(horizontal = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 "$day",
+                maxLines = 1,
+                softWrap = false,
                 fontSize = 14.sp,
                 fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (isToday) c.onAccent else c.text,

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -176,14 +178,26 @@ fun EditorScreen(
                 PropRow("날짜") { ValueButton(Format.dateShort(s.date)) { picker = Picker.DATE } }
                 PropRow("시간") {
                     if (s.hasTime) {
-                        ValueButton(Format.minute(s.start)) { picker = Picker.START }
-                        Text("→", color = c.text3)
-                        ValueButton(Format.minute(s.end)) { picker = Picker.END }
-                        if (s.end > s.start) Text(Format.duration(s.end - s.start), fontSize = 12.sp, color = c.text3)
+                        // 좁은 화면에서도 시각이 잘리지 않도록 걸리는 시간은 아래 줄에 둡니다
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ValueButton(Format.minute(s.start)) { picker = Picker.START }
+                                Text("→", color = c.text3)
+                                ValueButton(Format.minute(s.end)) { picker = Picker.END }
+                            }
+                            if (s.end > s.start) {
+                                Text(
+                                    Format.duration(s.end - s.start),
+                                    fontSize = 12.sp,
+                                    color = c.text3,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(top = 4.dp, start = 2.dp),
+                                )
+                            }
+                        }
                     } else {
-                        Text("시간 미정", fontSize = 14.sp, color = c.text2)
+                        Text("시간 미정", fontSize = 14.sp, color = c.text2, modifier = Modifier.weight(1f))
                     }
-                    Spacer(Modifier.weight(1f))
                     Switch(
                         checked = s.hasTime,
                         onCheckedChange = { on -> vm.edit { it.copy(hasTime = on) } },
@@ -205,8 +219,9 @@ fun EditorScreen(
                     }
                     if (s.repeatType == RepeatType.WEEKLY) {
                         val effective = if (s.repeatDays == 0) Schedule.dayBit(s.date.dayOfWeek) else s.repeatDays
+                        // 화면이 좁아도 7개가 한 줄에 들어가도록 칸을 나눠 씁니다
                         Row(
-                            Modifier.padding(start = 86.dp, bottom = 10.dp),
+                            Modifier.fillMaxWidth().padding(start = 86.dp, bottom = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
                             WEEK_ORDER.forEach { (day, label) ->
@@ -214,7 +229,9 @@ fun EditorScreen(
                                 val on = (effective and bit) != 0
                                 Box(
                                     Modifier
-                                        .size(34.dp)
+                                        .weight(1f, fill = false)
+                                        .sizeIn(maxWidth = 34.dp, maxHeight = 34.dp)
+                                        .aspectRatio(1f)
                                         .clip(CircleShape)
                                         .background(if (on) c.accent else c.surface2)
                                         .clickable(role = Role.Checkbox) {
@@ -223,7 +240,7 @@ fun EditorScreen(
                                         },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(label, fontSize = 12.sp, color = if (on) c.onAccent else c.text2)
+                                    Text(label, fontSize = 12.sp, color = if (on) c.onAccent else c.text2, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -274,7 +291,7 @@ fun EditorScreen(
                                     .padding(start = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(Format.alarmChip(m, s.anchoredAtNine), fontSize = 13.sp, color = c.text)
+                                Text(Format.alarmChip(m, s.anchoredAtNine), fontSize = 13.sp, color = c.text, maxLines = 1, softWrap = false)
                                 Box(
                                     Modifier.size(34.dp).clip(CircleShape).clickable { vm.removeAlarm(m) },
                                     contentAlignment = Alignment.Center,

@@ -108,7 +108,7 @@ fun TodayScreen(
                 )
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("${s.doneCount} / ${s.items.size} 완료", fontSize = 12.sp, color = c.text2)
+                    Text("${s.doneCount} / ${s.items.size} 완료", fontSize = 12.sp, color = c.text2, maxLines = 1, softWrap = false)
                     Spacer(Modifier.height(6.dp))
                     LinearProgressIndicator(
                         progress = { if (s.items.isEmpty()) 0f else s.doneCount / s.items.size.toFloat() },
@@ -291,6 +291,9 @@ private fun GoalsSection(goals: List<GoalItem>, today: LocalDate, onToggle: (Goa
                     "${goal.todo.level.label} · ${Format.dDay(goal.todo.date, today)}",
                     fontSize = 12.sp,
                     color = if (!goal.done && goal.todo.date.isBefore(today)) c.danger else c.text2,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
         }

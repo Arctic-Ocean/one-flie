@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.personal.timetable.data.ThemeMode
 
 @Immutable
@@ -64,6 +66,8 @@ object AppTheme {
         @Composable get() = LocalAppColors.current
 }
 
+private const val MAX_FONT_SCALE = 1.15f
+
 @Composable
 fun TimetableTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
     val dark = when (mode) {
@@ -91,7 +95,10 @@ fun TimetableTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -
             outline = c.border, error = c.danger,
         )
     }
-    CompositionLocalProvider(LocalAppColors provides c) {
+    // 시간표는 칸 크기가 정해진 화면이 많아서, 휴대폰 글자 크기 설정은 1.15배까지만 따릅니다.
+    val density = LocalDensity.current
+    val capped = Density(density.density, density.fontScale.coerceAtMost(MAX_FONT_SCALE))
+    CompositionLocalProvider(LocalAppColors provides c, LocalDensity provides capped) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }
