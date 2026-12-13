@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">시간표</string>
+    <string name="widget_name">오늘 할 일</string>
+    <string name="widget_description">지금 할 일과 오늘 남은 일정을 보여줘요</string>
+</resources>
